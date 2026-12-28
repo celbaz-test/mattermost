@@ -250,3 +250,5 @@ func IsPreviousVersionsSupported(versionToCheck string) bool {
 
 	return false
 }
+
+// Test PR 2: comment added for PR testing.
