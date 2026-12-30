@@ -50,6 +50,45 @@ const initialSnake = (): Point[] => [
     {x: 7, y: 10},
 ];
 
+const strokePath = (ctx: CanvasRenderingContext2D, points: Point[], color: string, width: number) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (const point of points) {
+        ctx.lineTo(point.x, point.y);
+    }
+    ctx.stroke();
+};
+
+const midpoint = (a: Point, b: Point): Point => ({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2});
+
+// Food colors are fixed rather than themed: a hotdog in the theme's button
+// color stops reading as a hotdog.
+const drawHotdog = (ctx: CanvasRenderingContext2D, snake: Point[]) => {
+    const centers = snake.map((p) => ({x: (p.x + 0.5) * CELL, y: (p.y + 0.5) * CELL}));
+    const last = centers.length - 1;
+
+    // The bun stops half a cell short at each end so the sausage pokes out.
+    const bun = [
+        midpoint(centers[0], centers[1]),
+        ...centers.slice(1, -1),
+        midpoint(centers[last - 1], centers[last]),
+    ];
+
+    // Neighboring cells always differ in parity, so this zigzags along the body
+    // and stays put on the board as the hotdog moves.
+    const mustard = snake.map((p, i) => {
+        const offset = (p.x + p.y) % 2 === 0 ? 2 : -2;
+        return {x: centers[i].x + offset, y: centers[i].y + offset};
+    });
+
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    strokePath(ctx, bun, '#d9a05b', CELL - 2);
+    strokePath(ctx, centers, '#a63c24', CELL / 2);
+    strokePath(ctx, mustard, '#ffd23f', 2);
+};
+
 type Props = {
     onClose: () => void;
 };
@@ -82,10 +121,7 @@ const SnakeGame = ({onClose}: Props) => {
         ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL / 2.5, 0, 2 * Math.PI);
         ctx.fill();
 
-        ctx.fillStyle = styles.getPropertyValue('--button-bg') || '#1c58d9';
-        for (const segment of snakeRef.current) {
-            ctx.fillRect(segment.x * CELL + 1, segment.y * CELL + 1, CELL - 2, CELL - 2);
-        }
+        drawHotdog(ctx, snakeRef.current);
     }, []);
 
     useEffect(() => {
@@ -163,7 +199,7 @@ const SnakeGame = ({onClose}: Props) => {
         >
             <div className='SnakeGame'>
                 <div className='SnakeGame__header'>
-                    <span className='SnakeGame__title'>{'🐍'}</span>
+                    <span className='SnakeGame__title'>{'🌭'}</span>
                     <span className='SnakeGame__score'>
                         <FormattedMessage
                             id='snake_game.score'
@@ -206,7 +242,7 @@ const SnakeGame = ({onClose}: Props) => {
                 <div className='SnakeGame__hint'>
                     <FormattedMessage
                         id='snake_game.hint'
-                        defaultMessage='Arrow keys or WASD to steer. Esc to slither away.'
+                        defaultMessage='Arrow keys or WASD to steer. Esc to ketchup later.'
                     />
                 </div>
             </div>
